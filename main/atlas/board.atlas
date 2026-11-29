@@ -1,0 +1,9 @@
+images {
+  image: "/main/atlas/white.png"
+}
+images {
+  image: "/main/atlas/circle.png"
+}
+margin: 0
+extrude_borders: 2
+inner_padding: 0

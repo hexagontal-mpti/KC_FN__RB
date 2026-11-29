@@ -1,0 +1,76 @@
+---@module "main.board.gui_script"
+---@class board_gui
+--- board.gui_script — клей между npt/drw и логикой проекта (src/crtls, Агент 1).
+---
+--- КОНТРАКТ:
+---   вход  : msg.post("#board", "state", {blocks = {...}, seq = {...}, output = "..."})
+---           (address gui-компонента; id gui-компонента в main.collection
+---            берём "#board" — зависит от сборки, см. отчёт)
+---   вход  : npt.handle(action_id, action) -> event|nil
+---   выход : msg.post(".", "block_clicked", {id = 1..4})
+---           msg.post(".", "seq_run_clicked", {})
+---
+--- state приходит снаружи, здесь нет ни seq-логики, ни валидации — только
+--- drw.render(state) и проброс событий кликов.
+---
+---@field state drw.State|nil последний принятый state
+
+local drw = require("src.iae.drw")
+local npt = require("src.iae.npt")
+
+local STATE = hash("state")
+
+local DEFAULT_STATE = {
+	blocks = { 1, 2, 3, 4 },
+	seq = {},
+	output = "",
+}
+
+---@param self table
+---@return nil
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	self.state = DEFAULT_STATE
+	drw.init(gui)
+	npt.init(gui)
+	drw.render(self.state)
+end
+
+---@param self table
+---@param message_id hash
+---@param message table
+---@param sender url
+---@return nil
+function on_message(self, message_id, message, sender)
+	if message_id == STATE then
+		self.state = message
+		drw.render(self.state)
+	end
+end
+
+---@param self table
+---@param action_id hash|nil
+---@param action table|nil
+---@return nil
+function on_input(self, action_id, action)
+	if not action_id or not action then
+		return
+	end
+	local ev = npt.handle(action_id, action)
+	if not ev then
+		return
+	end
+	local data = {}
+	for k, v in pairs(ev) do
+		if k ~= "type" then
+			data[k] = v
+		end
+	end
+	msg.post(".", ev.type, data)
+end
+
+---@param self table
+---@return nil
+function final(self)
+	msg.post(".", "release_input_focus")
+end
